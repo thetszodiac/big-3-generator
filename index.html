@@ -204,6 +204,36 @@ select:focus {
 .card-footer a:hover {
     color: #514844;
 }
+
+/* Save card button */
+.save-wrapper {
+    text-align: center;
+    margin: 30px auto 0;
+}
+
+.save-card {
+    padding: 10px 23px;
+    border: 1px solid #cfc6c0;
+    border-radius: 2px;
+    background: transparent;
+    color: #514844;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 13px;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.save-card:hover {
+    background: #514844;
+    color: #fffdfa;
+}
+
+.save-card:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
 /* Main footer */
 .footer {
     text-align: center;
@@ -257,7 +287,7 @@ select:focus {
 
 <h1>Your Taylor Swift Big Three</h1>
 <p class="intro">
-Select your Sun, Rising and Moon signs to discover the Taylor Swift songs for your Big Three placements. If you don't like your results, press generate again!
+Select your Sun, Rising and Moon signs to discover the Taylor Swift songs for your Big Three placements.<br><br>If you don't like your results, press generate again!
 </p>
 <div class="choices">
 <div class="choice">
@@ -347,12 +377,22 @@ My Taylor Swift Big Three
 by thetszodiac.tumblr.com
 </div>
 </div>
+
+<div class="save-wrapper">
+    <button class="save-card" id="saveCardButton" onclick="saveBigThree()">
+        save my Big Three ↓
+    </button>
+</div>
+
 </div>
 <p class="footer">
 Back to <a href="https://thetszodiac.tumblr.com/" target="_blank">The TS Zodiac</a>
 <br>
 <br>An independent fan project.<br>Not affiliated with Taylor Swift.</p>
 </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
 <script>
 const songs = {
 Aries: {
@@ -664,6 +704,115 @@ sparklePositions.forEach((position, index) => {
     buttonWrapper.appendChild(sparkle);
 });
 }
+
+/* Save Big Three card as an image */
+
+async function saveBigThree() {
+
+    const card = document.querySelector(".results-card");
+    const button = document.getElementById("saveCardButton");
+
+    const sun = document.getElementById("sun").value;
+    const rising = document.getElementById("rising").value;
+    const moon = document.getElementById("moon").value;
+
+    button.disabled = true;
+    button.textContent = "creating your card...";
+
+    try {
+
+        await document.fonts.ready;
+
+        const canvas = await html2canvas(card, {
+            backgroundColor: "#fffdfa",
+            scale: 2,
+            useCORS: true,
+            logging: false,
+
+            onclone: (clonedDoc) => {
+
+                const clonedCard =
+                    clonedDoc.querySelector(".results-card");
+
+                /* Remove entrance animation */
+                clonedCard.classList.remove("show");
+
+                /* Force full opacity */
+                clonedCard.style.opacity = "1";
+                clonedCard.style.transform = "none";
+                clonedCard.style.animation = "none";
+
+                /* Preserve original colours */
+                clonedCard.style.backgroundColor = "#fffdfa";
+                clonedCard.style.color = "#3d3835";
+
+            }
+        });
+
+        const blob = await new Promise(resolve =>
+            canvas.toBlob(resolve, "image/png")
+        );
+
+        if (!blob) {
+            throw new Error("Image could not be created");
+        }
+
+        const filename =
+            `ts-zodiac-big-three-${sun}-${rising}-${moon}.png`
+            .toLowerCase()
+            .replace(/\s+/g, "-");
+
+        const file = new File(
+            [blob],
+            filename,
+            { type: "image/png" }
+        );
+
+        /* Open native share menu when supported */
+
+        if (
+            navigator.canShare &&
+            navigator.canShare({ files: [file] }) &&
+            navigator.share
+        ) {
+
+            await navigator.share({
+                files: [file]
+            });
+
+        } else {
+
+            /* Desktop / unsupported browser fallback */
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+
+            link.href = url;
+            link.download = filename;
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        }
+
+    } catch (error) {
+
+        if (error.name !== "AbortError") {
+            console.error("Image sharing failed:", error);
+            alert("Sorry, something went wrong. Please try again.");
+        }
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = "save my Big Three ↓";
+
+    }
+}
+
 </script>
 </body>
 </html>
